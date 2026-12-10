@@ -40,7 +40,6 @@ extension AppState {
         repo = RepoRef(owner: "octocat", name: "skills-registry")
         branch = "main"
         skills = isDemoEmpty ? [] : Self.demoSkills + Self.demoExtraSkills
-        skills = Self.demoSkills
         // Demo-only screenshot fixture: `--demo-truncated-list` pretends the
         // browse fetch hit GitHub's truncated tree listing, so the "Results
         // incomplete" banner renders without a huge registry. Production code
@@ -178,7 +177,7 @@ extension AppState {
                    folder: "~/.claude/skills/terraform-lint", source: "~/.claude/skills"),
         LocalSkill(slug: "changelog_writer", name: "Changelog Writer",
                    description: "Turn merged PRs into a clean, grouped changelog entry.",
-                   folder: "~/.cursor/skills/changelog-writer", source: "~/.cursor/skills"),
+                   folder: "~/.agents/skills/changelog-writer", source: "~/.agents/skills"),
     ]
 
     /// Index fixtures for the Add gate, including a Poor-safety row.
