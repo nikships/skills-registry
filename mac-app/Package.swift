@@ -32,9 +32,6 @@ let package = Package(
                 "SkillsRegistryCore",
                 .product(name: "MarkdownUI", package: "swift-markdown-ui"),
                 .product(name: "Sparkle", package: "Sparkle"),
-            ],
-            resources: [
-                .copy("Resources/AppLogo.png"),
             ]
         ),
         .testTarget(

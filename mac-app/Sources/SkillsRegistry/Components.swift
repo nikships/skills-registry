@@ -29,17 +29,14 @@ enum AccessibilityAnnouncer {
 struct AppLogoView: View {
     var size: CGFloat = 24
 
-    private static let cachedImage: NSImage? = {
-        if let url = Bundle.module.url(forResource: "AppLogo", withExtension: "png"),
-           let img = NSImage(contentsOf: url) {
-            return img
+    private static let cachedImage = loadImage()
+
+    static func loadImage(from bundle: Bundle = .main) -> NSImage? {
+        guard let url = bundle.url(forResource: "AppLogo", withExtension: "png") else {
+            return nil
         }
-        if let url = Bundle.main.url(forResource: "AppLogo", withExtension: "png"),
-           let img = NSImage(contentsOf: url) {
-            return img
-        }
-        return nil
-    }()
+        return NSImage(contentsOf: url)
+    }
 
     var body: some View {
         if let img = Self.cachedImage {
