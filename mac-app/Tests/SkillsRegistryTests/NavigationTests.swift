@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 import SkillsRegistryCore
 @testable import SkillsRegistry
@@ -15,9 +16,40 @@ final class NavigationTests: XCTestCase {
         XCTAssertEqual(AccentTheme.allCases.first, .blue)
     }
 
-    func testBundledAppLogoResourceExists() {
-        let url = Bundle.module.url(forResource: "AppLogo", withExtension: "png")
-        XCTAssertNotNil(url, "AppLogo.png must be bundled in SkillsRegistry resources")
+    func testAppLogoIsMissingFromTestBundle() {
+        XCTAssertNil(AppLogoView.loadImage(from: Bundle(for: NavigationTests.self)))
+    }
+
+    func testPackagedAppLogoDecodes() throws {
+        XCTAssertTrue(FileManager.default.fileExists(atPath: appLogoURL.path))
+        let image = try XCTUnwrap(NSImage(contentsOf: appLogoURL))
+        XCTAssertTrue(image.isValid)
+        XCTAssertGreaterThan(image.size.width, 0)
+        XCTAssertGreaterThan(image.size.height, 0)
+    }
+
+    func testAppLogoLoadsFromBundleResources() throws {
+        let fileManager = FileManager.default
+        let bundleURL = fileManager.temporaryDirectory
+            .appendingPathComponent("\(UUID().uuidString).bundle", isDirectory: true)
+        let resourcesURL = bundleURL.appendingPathComponent("Contents/Resources", isDirectory: true)
+        try fileManager.createDirectory(at: resourcesURL, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: bundleURL) }
+
+        try fileManager.copyItem(at: appLogoURL, to: resourcesURL.appendingPathComponent("AppLogo.png"))
+        let bundle = try XCTUnwrap(Bundle(url: bundleURL))
+        let image = try XCTUnwrap(AppLogoView.loadImage(from: bundle))
+        XCTAssertTrue(image.isValid)
+        XCTAssertGreaterThan(image.size.width, 0)
+        XCTAssertGreaterThan(image.size.height, 0)
+    }
+
+    private var appLogoURL: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources/AppLogo.png")
     }
 
     @MainActor
