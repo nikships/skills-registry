@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Generate AppIcon.icns from a drawn-on-the-fly PNG (no external assets).
-# Pure macOS tooling: sips + iconutil + a tiny Swift drawing program.
+# Generate AppIcon.icns from Resources/AppIcon.png when present, falling back
+# to a drawn-on-the-fly PNG when AppIcon.png is missing.
+# Pure macOS tooling: sips + iconutil (+ Swift fallback).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 OUT="${1:-$ROOT/Resources/AppIcon.icns}"
+SRC="$ROOT/Resources/AppIcon.png"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# Draw a 1024x1024 master PNG: hot-pink rounded square + stacked layers glyph.
-cat > "$WORK/draw.swift" <<'SWIFT'
+if [ -f "$SRC" ]; then
+    MASTER="$SRC"
+else
+    # Fallback: draw a 1024x1024 master PNG if Resources/AppIcon.png is absent.
+    cat > "$WORK/draw.swift" <<'SWIFT'
 import AppKit
 
 let size = 1024
@@ -58,19 +63,21 @@ guard let tiff = img.tiffRepresentation,
 try! png.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
 SWIFT
 
-swift "$WORK/draw.swift" "$WORK/icon_1024.png"
+    swift "$WORK/draw.swift" "$WORK/icon_1024.png"
+    MASTER="$WORK/icon_1024.png"
+fi
 
 ICONSET="$WORK/AppIcon.iconset"
 mkdir -p "$ICONSET"
 for s in 16 32 64 128 256 512 1024; do
-    sips -z "$s" "$s" "$WORK/icon_1024.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+    sips -s format png -z "$s" "$s" "$MASTER" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
 done
-# Retina (@2x) variants.
-cp "$ICONSET/icon_32x32.png"   "$ICONSET/icon_16x16@2x.png"
-cp "$ICONSET/icon_64x64.png"   "$ICONSET/icon_32x32@2x.png"
-cp "$ICONSET/icon_256x256.png" "$ICONSET/icon_128x128@2x.png"
-cp "$ICONSET/icon_512x512.png" "$ICONSET/icon_256x256@2x.png"
-cp "$ICONSET/icon_1024x1024.png" "$ICONSET/icon_512x512@2x.png"
+# Retina (@2x) variants; remove non-standard 64x64 and 1024x1024 entries after moving.
+cp "$ICONSET/icon_32x32.png"    "$ICONSET/icon_16x16@2x.png"
+mv "$ICONSET/icon_64x64.png"    "$ICONSET/icon_32x32@2x.png"
+cp "$ICONSET/icon_256x256.png"  "$ICONSET/icon_128x128@2x.png"
+cp "$ICONSET/icon_512x512.png"  "$ICONSET/icon_256x256@2x.png"
+mv "$ICONSET/icon_1024x1024.png" "$ICONSET/icon_512x512@2x.png"
 
 iconutil -c icns "$ICONSET" -o "$OUT"
 echo "Wrote $OUT"

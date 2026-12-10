@@ -989,32 +989,48 @@ final class AppState: ObservableObject {
         cliUpdate = Updates.isNewer(installed: cliVersion, than: latest.version) ? latest : nil
     }
 
-    /// Install / refresh the `skills-registry` meta-skill into every detected
-    /// agent (one click; only writes the missing/outdated ones).
-    func installMetaSkill() async {
-        guard let repo else { return }
+    /// Install or refresh the `skills-registry` gateway skill into specific
+    /// agent targets. Handles demo mode safely by updating in-memory fixture
+    /// state without touching disk.
+    func installMetaSkill(targets: [AgentTarget], force: Bool = false) async {
+        guard let repo, !targets.isEmpty else { return }
         if isDemo {
-            // Simulate success with fixture state: no dot-folder writes.
-            metaSkill = MetaSkill.demoStatus()
-            demoToast("would install the skills-registry skill in \(metaSkill.detectedCount) agents")
+            let targetDirs = Set(targets.map(\.dotDir))
+            metaSkill = MetaSkill.Status(targets: metaSkill.targets.map { row in
+                guard targetDirs.contains(row.target.dotDir) else { return row }
+                return MetaSkill.TargetStatus(target: row.target, state: .current, path: row.path)
+            })
+            let names = targets.map(\.display).joined(separator: ", ")
+            demoToast("would \(force ? "refresh" : "install") the skills-registry skill in \(names)")
             return
         }
-        // Same reentrancy guard as installCLI: banner + Settings race here.
         guard !metaSkillInstalling else { return }
         metaSkillInstalling = true
         defer { metaSkillInstalling = false }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         do {
-            let n = try MetaSkill.install(home: home, registryRepo: repo.fullName)
+            let n = try MetaSkill.install(
+                targets: targets,
+                home: home,
+                registryRepo: repo.fullName,
+                force: force
+            )
             refreshMetaSkillStatus()
             if n > 0 {
-                showToast("Installed skills-registry skill in \(n) agent\(n == 1 ? "" : "s")", .ok)
+                let verb = force ? "Refreshed" : "Installed"
+                let label = targets.count == 1 ? targets[0].display : "\(n) agent\(n == 1 ? "" : "s")"
+                showToast("\(verb) skills-registry skill in \(label)", .ok)
             } else {
                 showToast("skills-registry skill already up to date", .info)
             }
         } catch {
             showToast("Couldn't install skill: \(error.localizedDescription)", .error)
         }
+    }
+
+    /// Convenience wrapper that installs/refreshes across all detected targets.
+    func installMetaSkill() async {
+        await installMetaSkill(targets: metaSkill.targets.map(\.target))
     }
 
     // MARK: - prompt dismissal (persisted)

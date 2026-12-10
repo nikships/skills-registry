@@ -55,12 +55,10 @@ struct SkillsRegistryApp: App {
                 .environmentObject(updater)
                 .frame(minWidth: 940, minHeight: 620)
                 .background(Brand.bg)
-                .preferredColorScheme(.dark)
                 .task { await state.bootstrap() }
         }
-        .windowStyle(.titleBar)
-        .windowToolbarStyle(.unified(showsTitle: false))
-        .defaultSize(width: 1100, height: 740)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1120, height: 740)
         .commands {
             CommandGroup(after: .appInfo) {
                 CheckForUpdatesCommand(updater: updater)
@@ -88,6 +86,7 @@ struct RootView: View {
                 // without re-running the root `bootstrap` task.
                 .id(theme.accent)
         }
+        .preferredColorScheme(theme.appearance.colorScheme)
         .toastOverlay(state.toast)
         .onChange(of: updater.lastCheckFailure) { _, failure in
             if let failure {
@@ -100,6 +99,8 @@ struct RootView: View {
         )) {
             DeviceCodeSheet()
                 .environmentObject(state)
+                .environmentObject(theme)
+                .preferredColorScheme(theme.appearance.colorScheme)
         }
         .tint(Brand.accent)
         .foregroundStyle(Brand.fg)
@@ -121,9 +122,10 @@ struct RootView: View {
 
 struct LoadingView: View {
     var body: some View {
-        VStack(spacing: 16) {
-            ProgressView().controlSize(.large).tint(Brand.accent)
-            Text("Loading…").font(Brand.monoSized(12)).foregroundStyle(Brand.muted)
+        ZStack {
+            LumenWash(placement: .center, intensity: 0.75)
+            LumenThinkingOrb(size: 48, label: "Loading…")
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

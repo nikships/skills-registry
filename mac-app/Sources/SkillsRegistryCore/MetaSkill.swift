@@ -6,10 +6,9 @@ import Foundation
 /// the macOS app does the same so users who set up via the app still get the
 /// gateway skill in every agent they have installed.
 ///
-/// "Detected agents" are the home-based dot-folders whose base dir (e.g.
-/// `~/.claude`) exists, plus the universal `.agents` target (detected via
-/// `~/.agents`, mirroring the installers' home-dir convention — a desktop
-/// app has no meaningful project working directory).
+/// "Detected agents" always include the universal `.agents` target
+/// (`~/.agents/skills`), plus `.claude` (`~/.claude/skills`) only when
+/// `~/.claude` already exists as a directory on disk.
 public enum MetaSkill {
     /// Slug of the meta-skill (matches the folder name the CLI installs into).
     public static let slug = "skills-registry"
@@ -43,23 +42,25 @@ public enum MetaSkill {
 
         public var detectedCount: Int { targets.count }
         public var installedCount: Int { targets.filter { $0.state != .missing }.count }
+        public var isInstalledAnywhere: Bool { installedCount > 0 }
         public var anyMissing: Bool { targets.contains { $0.state == .missing } }
         public var anyOutdated: Bool { targets.contains { $0.state == .outdated } }
         /// True when at least one detected agent needs a fresh install or refresh.
         public var needsAction: Bool { anyMissing || anyOutdated }
     }
 
-    /// Home-based agent targets whose base dot-folder exists on disk, plus
-    /// the universal `.agents` target when `~/.agents` exists (the installers
-    /// write it under home, so detection must look there too).
+    /// Always includes `Agents.universal` (`.agents`), and includes
+    /// `Agents.claude` (`.claude`) only when `home/.claude` exists as a
+    /// directory on disk.
     public static func detectedTargets(home: String) -> [AgentTarget] {
         let fm = FileManager.default
-        return Agents.all().filter { t in
-            guard t.underHome || t.universal else { return false }
-            let base = (home as NSString).appendingPathComponent(t.dotDir)
-            var isDir: ObjCBool = false
-            return fm.fileExists(atPath: base, isDirectory: &isDir) && isDir.boolValue
+        var out: [AgentTarget] = [Agents.universal]
+        let claudeBase = (home as NSString).appendingPathComponent(Agents.claude.dotDir)
+        var isDir: ObjCBool = false
+        if fm.fileExists(atPath: claudeBase, isDirectory: &isDir), isDir.boolValue {
+            out.append(Agents.claude)
         }
+        return out
     }
 
     /// Absolute `<dot>/skills/skills-registry/SKILL.md` path for a target.
@@ -84,17 +85,19 @@ public enum MetaSkill {
         return Status(targets: rows)
     }
 
-    /// Fixture status for demo mode: two agents already current, so the
-    /// Settings card and Home banner can render their installed states
+    /// Fixture status for demo mode: Universal installed and Claude Code
+    /// optional/missing, so the Settings card and Home banner can render
     /// without touching the real home directory.
     public static func demoStatus() -> Status {
         Status(targets: [
             TargetStatus(
-                target: AgentTarget(dotDir: ".claude", display: "Claude Code"),
-                state: .current, path: "~/.claude/skills/skills-registry/SKILL.md"),
+                target: Agents.universal,
+                state: .current,
+                path: "~/.agents/skills/skills-registry/SKILL.md"),
             TargetStatus(
-                target: AgentTarget(dotDir: ".cursor", display: "Cursor"),
-                state: .current, path: "~/.cursor/skills/skills-registry/SKILL.md"),
+                target: Agents.claude,
+                state: .missing,
+                path: "~/.claude/skills/skills-registry/SKILL.md"),
         ])
     }
 
@@ -102,13 +105,32 @@ public enum MetaSkill {
     /// outdated (leaves `.current` ones untouched). Returns files written.
     @discardableResult
     public static func install(home: String, registryRepo: String) throws -> Int {
+        try install(targets: detectedTargets(home: home), home: home, registryRepo: registryRepo)
+    }
+
+    /// Write the current template into the specified agent targets. Skips
+    /// targets whose `SKILL.md` already matches unless `force` is true.
+    /// Returns the number of files written.
+    @discardableResult
+    public static func install(
+        targets: [AgentTarget],
+        home: String,
+        registryRepo: String,
+        force: Bool = false
+    ) throws -> Int {
         let expected = SkillMdTemplate.skillMd(registryRepo: registryRepo)
         let fm = FileManager.default
         var written = 0
-        for row in status(home: home, registryRepo: registryRepo).targets where row.state != .current {
-            let dir = (row.path as NSString).deletingLastPathComponent
+        for target in targets {
+            let path = skillPath(for: target, home: home)
+            if !force,
+               let existing = try? String(contentsOfFile: path, encoding: .utf8),
+               existing == expected {
+                continue
+            }
+            let dir = (path as NSString).deletingLastPathComponent
             try fm.createDirectory(atPath: dir, withIntermediateDirectories: true)
-            try expected.write(toFile: row.path, atomically: true, encoding: .utf8)
+            try expected.write(toFile: path, atomically: true, encoding: .utf8)
             written += 1
         }
         return written

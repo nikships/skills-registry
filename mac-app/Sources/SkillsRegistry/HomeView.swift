@@ -24,7 +24,7 @@ struct HomeView: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Divider().overlay(Brand.border)
+            Divider().overlay(Brand.borderSoft)
             content
         }
         .background(Brand.bg)
@@ -36,75 +36,92 @@ struct HomeView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 Wordmark(size: 15)
                 if let repo = state.repo {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(repo.fullName)
-                            .font(Brand.monoSized(12, weight: .medium)).foregroundStyle(Brand.fg2)
-                            .lineLimit(1).truncationMode(.middle)
+                            .font(Brand.monoSized(11.5, weight: .medium))
+                            .foregroundStyle(Brand.fg2)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                         HStack(spacing: 6) {
-                            Pill(text: "\(state.skills.count) skills", dot: Brand.accent)
-                            Pill(text: state.branch)
+                            Circle()
+                                .fill(Brand.accentGradient)
+                                .frame(width: 6, height: 6)
+                                .shadow(color: Brand.accentGlow.opacity(0.6), radius: 3)
+                            Text("\(state.branch) · \(state.skills.count) skill\(state.skills.count == 1 ? "" : "s")")
+                                .font(Brand.monoSized(10.5))
+                                .foregroundStyle(Brand.meta)
+                                .lineLimit(1)
                         }
                     }
+                    .padding(.top, 2)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.top, 38)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(LumenWash(placement: .top, intensity: 0.72).ignoresSafeArea(edges: .top))
 
-            Divider().overlay(Brand.border)
+            Divider().overlay(Brand.borderSoft)
 
             VStack(spacing: 4) {
                 ForEach(NavSection.allCases) { item in
-                    navButton(item)
+                    SidebarNavButton(
+                        item: item,
+                        selected: state.section == item
+                    ) {
+                        withAnimation(.easeInOut(duration: 0.2)) { state.section = item }
+                    }
                 }
             }
-            .padding(10)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 12)
 
             Spacer()
 
-            Divider().overlay(Brand.border)
-            accountFooter.padding(12)
+            Divider().overlay(Brand.borderSoft)
+            accountFooter
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
         }
-        .frame(width: 248)
-        .background(Brand.surface)
-    }
-
-    private func navButton(_ item: NavSection) -> some View {
-        Button { withAnimation(.easeInOut(duration: 0.22)) { state.section = item } } label: {
-            HStack(spacing: 10) {
-                Image(systemName: item.icon).font(.system(size: 13)).frame(width: 18)
-                Text(item.rawValue).font(.system(size: 13, weight: .medium))
-                Spacer()
-            }
-            .padding(.horizontal, 12).padding(.vertical, 9)
-            .foregroundStyle(state.section == item ? Brand.fg : Brand.muted)
-            .background(state.section == item ? Brand.surfaceRaised : Color.clear)
-            .clipShape(RoundedRectangle(cornerRadius: 7))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("nav-\(item.rawValue)")
+        .frame(width: 220)
+        .background(Brand.surface.ignoresSafeArea(edges: .top))
     }
 
     private var accountFooter: some View {
         HStack(spacing: 10) {
             avatar
             VStack(alignment: .leading, spacing: 1) {
-                Text(state.identity?.displayName ?? "—").font(.system(size: 12, weight: .medium)).foregroundStyle(Brand.fg)
-                Text("@\(state.identity?.login ?? "")").font(Brand.monoSized(10)).foregroundStyle(Brand.meta)
+                Text(state.identity?.displayName ?? "—")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Brand.fg)
+                    .lineLimit(1)
+                Text("@\(state.identity?.login ?? "")")
+                    .font(Brand.monoSized(10))
+                    .foregroundStyle(Brand.meta)
+                    .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 4)
             Menu {
                 Button("Open repo on GitHub") {
                     if let repo = state.repo { NSWorkspace.shared.open(repo.htmlURL) }
                 }
                 Button("Switch registry…") { state.switchRegistry() }
+                Divider()
                 Button("Sign out", role: .destructive) { state.logout() }
             } label: {
-                Image(systemName: "ellipsis").font(.system(size: 13)).foregroundStyle(Brand.muted)
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Brand.muted)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Circle())
             }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 22)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .frame(width: 24)
             .accessibilityLabel("Account")
         }
     }
@@ -127,11 +144,17 @@ struct HomeView: View {
         }
         .frame(width: 28, height: 28)
         .clipShape(Circle())
+        .overlay(Circle().strokeBorder(Brand.border, lineWidth: 1))
     }
 
     private var avatarFallback: some View {
-        Circle().fill(Brand.surfaceRaised)
-            .overlay(Text(initials).font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.accent))
+        Circle()
+            .fill(Brand.surfaceRaised)
+            .overlay(
+                Text(initials)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Brand.accentInk)
+            )
     }
 
     private var initials: String {
@@ -151,7 +174,52 @@ struct HomeView: View {
                 }
             }
             .id(state.section)
-            .transition(.opacity.combined(with: .move(edge: .trailing)))
+            .transition(.opacity)
         }
+    }
+}
+
+private struct SidebarNavButton: View {
+    let item: NavSection
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: item.icon)
+                    .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Brand.accent : (hovering ? Brand.fg2 : Brand.muted))
+                    .frame(width: 18)
+                Text(item.rawValue)
+                    .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                    .foregroundStyle(selected ? Brand.fg : (hovering ? Brand.fg2 : Brand.muted))
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8.5)
+            .background(
+                Capsule().fill(
+                    selected
+                        ? Brand.surfaceRaised
+                        : hovering
+                            ? Brand.surfaceWarm
+                            : Color.clear
+                )
+            )
+            .overlay(
+                Capsule().strokeBorder(
+                    selected ? Brand.accent.opacity(0.28) : Color.clear,
+                    lineWidth: 1
+                )
+            )
+            .contentShape(Capsule())
+            .onHover { hovering = $0 }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("nav-\(item.rawValue)")
+        .animation(.easeOut(duration: 0.14), value: hovering)
+        .animation(.easeOut(duration: 0.16), value: selected)
     }
 }
