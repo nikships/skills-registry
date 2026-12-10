@@ -119,10 +119,10 @@ jobs:
         include:
           - os: darwin
             arch: amd64
-            runner: [self-hosted, mac-mini]
+            runner: macos-26
           - os: darwin
             arch: arm64
-            runner: [self-hosted, mac-mini]
+            runner: macos-26
           - os: linux
             arch: amd64
             runner: ubuntu-latest
@@ -154,15 +154,11 @@ jobs:
           keychain: ${{ runner.temp }}/skills-registry-signing
           p12-file-base64: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_P12_BASE64 }}
           p12-password: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_PASSWORD }}
-      - name: Select Xcode on NVMe
+      - name: Verify Xcode and isolated signing identity
         if: matrix.os == 'darwin'
         shell: bash
         run: |
           set -euo pipefail
-          XCODE_APP="/Volumes/NVMe/Xcode.app"
-          test -d "$XCODE_APP/Contents/Developer"
-          echo "DEVELOPER_DIR=$XCODE_APP/Contents/Developer" >> "$GITHUB_ENV"
-          echo "$XCODE_APP/Contents/Developer/usr/bin" >> "$GITHUB_PATH"
           xcodebuild -version
           CODESIGN_KEYCHAIN="${{ runner.temp }}/skills-registry-signing.keychain"
           security find-identity -v -p codesigning "$CODESIGN_KEYCHAIN"
@@ -233,8 +229,10 @@ jobs:
         run: |
           set -euo pipefail
           LOGIN_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
-          security list-keychains -d user -s "$LOGIN_KEYCHAIN"
-          security default-keychain -d user -s "$LOGIN_KEYCHAIN"
+          if [ -f "$LOGIN_KEYCHAIN" ]; then
+            security list-keychains -d user -s "$LOGIN_KEYCHAIN"
+            security default-keychain -d user -s "$LOGIN_KEYCHAIN"
+          fi
       - name: Package archive
         working-directory: cli
         env:
