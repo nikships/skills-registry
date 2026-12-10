@@ -376,6 +376,83 @@ struct SearchField: View {
     }
 }
 
+// MARK: - Luminous segmented capsule control
+
+/// Reusable Luminous capsule segmented control replacing flat AppKit segmented
+/// pickers. Renders a translucent capsule track with a soft raised active pill.
+struct SegmentedPill<Selection: Hashable>: View {
+    struct Option: Identifiable {
+        let value: Selection
+        let label: String
+        let id: String
+    }
+
+    @Binding var selection: Selection
+    let options: [Option]
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options) { option in
+                SegmentedPillOptionButton(
+                    label: option.label,
+                    selected: selection == option.value,
+                    accessibilityID: option.id
+                ) {
+                    withAnimation(.easeOut(duration: 0.16)) {
+                        selection = option.value
+                    }
+                }
+            }
+        }
+        .padding(3)
+        .background(Brand.surfaceWarm)
+        .overlay(Capsule().strokeBorder(Brand.border, lineWidth: 1))
+        .clipShape(Capsule())
+    }
+}
+
+private struct SegmentedPillOptionButton: View {
+    let label: String
+    let selected: Bool
+    let accessibilityID: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .font(.system(size: 12, weight: selected ? .semibold : .medium))
+                .foregroundStyle(selected ? Brand.fg : (hovering ? Brand.fg2 : Brand.muted))
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5.5)
+                .background(
+                    Capsule().fill(
+                        selected
+                            ? Brand.surfaceRaised
+                            : hovering
+                                ? Brand.surfaceHover.opacity(0.6)
+                                : Color.clear
+                    )
+                )
+                .overlay(
+                    Capsule().strokeBorder(
+                        selected ? Brand.accent.opacity(0.32) : Color.clear,
+                        lineWidth: 1
+                    )
+                )
+                .shadow(color: selected ? Brand.cardShadow : .clear, radius: 4, y: 1)
+                .contentShape(Capsule())
+                .onHover { hovering = $0 }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(accessibilityID)
+        .animation(.easeOut(duration: 0.14), value: hovering)
+        .animation(.easeOut(duration: 0.16), value: selected)
+    }
+}
+
 // MARK: - Misc
 
 struct Eyebrow: View {

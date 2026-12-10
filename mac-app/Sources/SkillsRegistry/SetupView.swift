@@ -15,6 +15,7 @@ struct SetupView: View {
     var body: some View {
         ZStack(alignment: .top) {
             LumenWash(placement: .top, intensity: 0.75)
+                .ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
@@ -62,7 +63,9 @@ struct SetupView: View {
                     connectCard
                     installAppCard
                 }
-                .padding(40)
+                .padding(.horizontal, 40)
+                .padding(.bottom, 40)
+                .padding(.top, 46)
                 .frame(maxWidth: 720, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
@@ -104,12 +107,14 @@ struct SetupView: View {
                             .padding(.vertical, 9.5)
                             .stadiumInputContainer(focused: focusedField == .name)
                             .accessibilityIdentifier("newRepoName")
-                        Picker("", selection: $isPrivate) {
-                            Text("Private").tag(true)
-                            Text("Public").tag(false)
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(width: 160)
+                        SegmentedPill(
+                            selection: $isPrivate,
+                            options: [
+                                .init(value: true, label: "Private", id: "visibility-private"),
+                                .init(value: false, label: "Public", id: "visibility-public"),
+                            ]
+                        )
+                        .frame(width: 164)
                     }
                     if let hint = SetupValidation.repoNameHint(newName) {
                         Text(hint)

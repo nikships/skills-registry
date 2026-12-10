@@ -324,7 +324,7 @@ struct SkillDetailView: View {
                         fileRow(f)
                     }
                 }
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 6)
             }
         }
         .frame(width: DetailLayout.fileRailWidth)
@@ -377,19 +377,19 @@ struct SkillDetailView: View {
         let active = f == selectedFile
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         return Button { selectFile(f) } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: icon(for: f))
                     .font(.system(size: 11))
                     .foregroundStyle(active ? Brand.accent : Brand.muted)
-                    .frame(width: 14)
+                    .frame(width: 13)
                 Text(f)
-                    .font(Brand.monoSized(11))
+                    .font(Brand.monoSized(10.5))
                     .foregroundStyle(active ? Brand.fg : Brand.fg2)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Spacer()
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 8)
             .padding(.vertical, 6.5)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(active ? Brand.surfaceRaised : Color.clear)
@@ -542,5 +542,5 @@ enum DetailLayout {
     /// Max line length for the markdown reading column.
     static let readingWidth: CGFloat = 740
     /// Fixed width of the file rail on wide layouts.
-    static let fileRailWidth: CGFloat = 200
+    static let fileRailWidth: CGFloat = 208
 }

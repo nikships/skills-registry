@@ -8,11 +8,13 @@ struct LoginView: View {
     var body: some View {
         ZStack {
             LumenWash(placement: .center, intensity: 0.9)
+                .ignoresSafeArea()
 
             HStack(spacing: 0) {
                 // Left: editorial Luminous hero
                 VStack(alignment: .leading, spacing: 24) {
                     Wordmark(size: 20)
+                        .padding(.top, 8)
 
                     Spacer()
 

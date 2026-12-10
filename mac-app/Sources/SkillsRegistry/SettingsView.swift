@@ -49,14 +49,13 @@ struct SettingsView: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Brand.fg)
                     Spacer()
-                    Picker("Appearance", selection: $theme.appearance) {
-                        ForEach(AppearanceMode.allCases) { mode in
-                            Text(mode.label).tag(mode)
+                    SegmentedPill(
+                        selection: $theme.appearance,
+                        options: AppearanceMode.allCases.map {
+                            .init(value: $0, label: $0.label, id: "appearance-\($0.rawValue)")
                         }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 210)
+                    )
+                    .frame(width: 216)
                     .accessibilityIdentifier("appearancePicker")
                 }
 

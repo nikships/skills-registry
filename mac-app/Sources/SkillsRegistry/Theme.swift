@@ -51,6 +51,7 @@ enum Brand {
     static var accentSoft: Color { AppTheme.current.accentSoft }
     static var accentInk: Color { AppTheme.current.accentInk }
     static var accentGradient: LinearGradient { AppTheme.current.accentGradient }
+    static var buttonGradient: LinearGradient { AppTheme.current.buttonGradient }
     static var accentGlow: Color { AppTheme.current.accentGlow }
     static var onAccent: Color { AppTheme.current.onAccent }
 
@@ -177,16 +178,35 @@ enum AccentTheme: String, CaseIterable, Identifiable {
         )
     }
 
+    /// Deeper hue-shifted gradient for filled primary pill buttons so white
+    /// labels maintain crisp WCAG AA contrast from left edge to right edge
+    /// in both Dark and Light modes.
+    var buttonGradient: LinearGradient {
+        let stops: [Color]
+        switch self {
+        case .blue:
+            stops = [Color(hex: 0x2878FF), Color(hex: 0x4A84FF), Color(hex: 0x737BFF)]
+        case .violet:
+            stops = [Color(hex: 0x6662FF), Color(hex: 0x6A80FF), Color(hex: 0x5A9BFF)]
+        case .green:
+            stops = [Color(hex: 0x00A250), Color(hex: 0x19AE8C), Color(hex: 0x1CA8C7)]
+        case .pink:
+            stops = [Color(hex: 0xF83D44), Color(hex: 0xFA5077), Color(hex: 0xEC5898)]
+        case .amber:
+            stops = [Color(hex: 0xC88800), Color(hex: 0xDD9422), Color(hex: 0xDF759F)]
+        }
+        return LinearGradient(
+            colors: stops,
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
+
     /// Feathered outer bloom color for focus rings and thinking states.
     var accentGlow: Color { accentHi }
 
-    /// High-contrast foreground text on top of a filled accent control.
-    var onAccent: Color {
-        switch self {
-        case .amber: return Color(hex: 0x121217)
-        default: return .white
-        }
-    }
+    /// High-contrast foreground text on top of a filled primary button.
+    var onAccent: Color { .white }
 
     /// Atmospheric pair used by `LumenWash`. Light mode uses luminous pastel
     /// washes; dark mode uses restrained deep-luminous glows.
@@ -354,7 +374,7 @@ private struct PrimaryButtonBody: View {
             .padding(.vertical, compact ? 7 : 9)
             .background {
                 if useGradient {
-                    Capsule().fill(Brand.accentGradient)
+                    Capsule().fill(Brand.buttonGradient)
                 } else {
                     Capsule().fill(tint ?? Brand.accent)
                 }

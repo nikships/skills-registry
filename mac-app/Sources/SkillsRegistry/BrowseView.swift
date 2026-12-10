@@ -25,11 +25,23 @@ struct BrowseView: View {
         return scoreAndSort(state.skills, query: q, limit: state.skills.count)
     }
 
+    private var isEmptyRegistry: Bool {
+        state.skills.isEmpty && !state.skillsLoading && state.skillsError == nil
+    }
+
     var body: some View {
-        HStack(spacing: 0) {
-            listColumn
-            Divider().overlay(Brand.borderSoft)
-            detailColumn
+        Group {
+            if isEmptyRegistry {
+                WelcomeCard(section: $section) { publish() }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Brand.bg)
+            } else {
+                HStack(spacing: 0) {
+                    listColumn
+                    Divider().overlay(Brand.borderSoft)
+                    detailColumn
+                }
+            }
         }
         .onChange(of: state.skills) { _, skills in
             // Reset the detail pane if the selected skill is gone (e.g. removed).
@@ -248,52 +260,59 @@ struct WelcomeCard: View {
 
     var body: some View {
         ZStack {
-            LumenWash(placement: .center, intensity: 0.65)
+            LumenWash(placement: .center, intensity: 0.85)
+                .ignoresSafeArea()
             VStack {
                 Spacer()
-                Card(padding: 18, cornerRadius: Radius.lg) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ZStack {
-                            Circle()
-                                .fill(Brand.accentGlow.opacity(0.18))
-                                .frame(width: 52, height: 52)
-                                .blur(radius: 10)
-                            AppLogoView(size: 38)
-                        }
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text("Welcome to your registry")
-                                .font(.system(size: 15.5, weight: .semibold))
-                                .foregroundStyle(Brand.fg)
-                            if let repo = state.repo {
-                                Link(destination: repo.htmlURL) {
-                                    Text(repo.fullName)
-                                        .font(Brand.monoSized(11.5))
-                                        .foregroundStyle(Brand.accentInk)
+                Card(padding: 28, cornerRadius: Radius.lg) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        HStack(spacing: 14) {
+                            ZStack {
+                                Circle()
+                                    .fill(Brand.accentGlow.opacity(0.24))
+                                    .frame(width: 64, height: 64)
+                                    .blur(radius: 14)
+                                AppLogoView(size: 48)
+                            }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Welcome to your registry")
+                                    .font(.system(size: 19, weight: .semibold))
+                                    .tracking(-0.2)
+                                    .foregroundStyle(Brand.fg)
+                                if let repo = state.repo {
+                                    Link(destination: repo.htmlURL) {
+                                        Text(repo.fullName)
+                                            .font(Brand.monoSized(12))
+                                            .foregroundStyle(Brand.accentInk)
+                                    }
+                                    .accessibilityIdentifier("welcomeRepoLink")
                                 }
-                                .accessibilityIdentifier("welcomeRepoLink")
                             }
                         }
+
                         Text("Your registry is empty. Pick a starting point — each takes under a minute.")
-                            .font(.system(size: 12.5))
+                            .font(.system(size: 13.5))
                             .foregroundStyle(Brand.muted)
                             .fixedSize(horizontal: false, vertical: true)
-                        VStack(spacing: 8) {
+
+                        VStack(spacing: 10) {
                             welcomeButton(
                                 title: "Import local skills",
-                                subtitle: "From ~/.agents and ~/.claude",
+                                subtitle: "Bulk-import from ~/.agents/skills and ~/.claude/skills",
                                 systemImage: "tray.and.arrow.down",
                                 id: "welcomeImport"
                             ) { section = .importLocal }
                             welcomeButton(
                                 title: "Publish a folder",
-                                subtitle: "Upload a SKILL.md folder",
+                                subtitle: "Upload any local folder containing a SKILL.md",
                                 systemImage: "plus",
                                 id: "welcomePublish"
                             ) { onPublish() }
                         }
                     }
                 }
-                .padding(.horizontal, 12)
+                .frame(maxWidth: 440)
+                .padding(.horizontal, 28)
                 .accessibilityIdentifier("welcomeCard")
                 Spacer()
             }
@@ -307,28 +326,32 @@ struct WelcomeCard: View {
         id: String,
         action: @escaping () -> Void
     ) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
         return Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Brand.accent)
-                    .frame(width: 20)
-                VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(Brand.accent.opacity(0.14))
+                        .frame(width: 32, height: 32)
+                    Image(systemName: systemImage)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Brand.accent)
+                }
+                VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(Brand.fg)
                     Text(subtitle)
-                        .font(.system(size: 11))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Brand.muted)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Brand.meta)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Brand.surfaceWarm)
             .overlay(shape.strokeBorder(Brand.border, lineWidth: 1))
@@ -348,10 +371,12 @@ struct SkillRow: View {
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(Brand.fg)
                 .lineLimit(1)
-            Text(skill.slug)
-                .font(Brand.monoSized(10.5))
-                .foregroundStyle(Brand.accentInk)
-                .lineLimit(1)
+            if skill.name.caseInsensitiveCompare(skill.slug) != .orderedSame {
+                Text(skill.slug)
+                    .font(Brand.monoSized(10.5))
+                    .foregroundStyle(Brand.accentInk)
+                    .lineLimit(1)
+            }
             if !skill.description.isEmpty {
                 Text(skill.description)
                     .font(.system(size: 12))

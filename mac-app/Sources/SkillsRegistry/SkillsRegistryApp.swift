@@ -57,8 +57,7 @@ struct SkillsRegistryApp: App {
                 .background(Brand.bg)
                 .task { await state.bootstrap() }
         }
-        .windowStyle(.titleBar)
-        .windowToolbarStyle(.unified(showsTitle: false))
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1120, height: 740)
         .commands {
             CommandGroup(after: .appInfo) {

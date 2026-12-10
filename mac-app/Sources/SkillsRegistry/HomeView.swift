@@ -60,10 +60,10 @@ struct HomeView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 18)
+            .padding(.top, 38)
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LumenWash(placement: .top, intensity: 0.72))
+            .background(LumenWash(placement: .top, intensity: 0.72).ignoresSafeArea(edges: .top))
 
             Divider().overlay(Brand.borderSoft)
 
@@ -88,7 +88,7 @@ struct HomeView: View {
                 .padding(.vertical, 12)
         }
         .frame(width: 220)
-        .background(Brand.surface)
+        .background(Brand.surface.ignoresSafeArea(edges: .top))
     }
 
     private var accountFooter: some View {
