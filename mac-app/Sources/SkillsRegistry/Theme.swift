@@ -52,6 +52,7 @@ enum Brand {
     static var accentInk: Color { AppTheme.current.accentInk }
     static var accentGradient: LinearGradient { AppTheme.current.accentGradient }
     static var buttonGradient: LinearGradient { AppTheme.current.buttonGradient }
+    static var buttonForeground: Color { AppTheme.current.buttonForeground }
     static var accentGlow: Color { AppTheme.current.accentGlow }
     static var onAccent: Color { AppTheme.current.onAccent }
 
@@ -154,13 +155,14 @@ enum AccentTheme: String, CaseIterable, Identifiable {
     }
 
     /// Adaptive ink color for small links, inline code, and mono slugs.
+    /// Light-mode stops pass >= 4.5:1 on both `#FFFFFF` and `#E6EFFC` surfaces.
     var accentInk: Color {
         switch self {
         case .blue: return Color.adaptive(dark: 0x84A2FF, light: 0x1D65D8)
         case .violet: return Color.adaptive(dark: 0x9BB8FF, light: 0x5552E0)
-        case .green: return Color.adaptive(dark: 0x3CC9EC, light: 0x008744)
-        case .pink: return Color.adaptive(dark: 0xFF85B8, light: 0xD62E43)
-        case .amber: return Color.adaptive(dark: 0xFFD08A, light: 0xA66E00)
+        case .green: return Color.adaptive(dark: 0x3CC9EC, light: 0x00733B)
+        case .pink: return Color.adaptive(dark: 0xFF85B8, light: 0xBE203A)
+        case .amber: return Color.adaptive(dark: 0xFFD08A, light: 0x855800)
         }
     }
 
@@ -178,22 +180,21 @@ enum AccentTheme: String, CaseIterable, Identifiable {
         )
     }
 
-    /// Deeper hue-shifted gradient for filled primary pill buttons so white
-    /// labels maintain crisp WCAG AA contrast from left edge to right edge
-    /// in both Dark and Light modes.
+    /// Hue-shifted gradient for filled primary pill buttons tuned so every
+    /// stop passes >= 4.5:1 WCAG AA contrast against `buttonForeground`.
     var buttonGradient: LinearGradient {
         let stops: [Color]
         switch self {
         case .blue:
-            stops = [Color(hex: 0x2878FF), Color(hex: 0x4A84FF), Color(hex: 0x737BFF)]
+            stops = [Color(hex: 0x1D67E8), Color(hex: 0x3465E6), Color(hex: 0x5558DF)]
         case .violet:
-            stops = [Color(hex: 0x6662FF), Color(hex: 0x6A80FF), Color(hex: 0x5A9BFF)]
+            stops = [Color(hex: 0x514CE3), Color(hex: 0x4D60E5), Color(hex: 0x3A6EDF)]
         case .green:
-            stops = [Color(hex: 0x00A250), Color(hex: 0x19AE8C), Color(hex: 0x1CA8C7)]
+            stops = [Color(hex: 0x007D40), Color(hex: 0x007C69), Color(hex: 0x007891)]
         case .pink:
-            stops = [Color(hex: 0xF83D44), Color(hex: 0xFA5077), Color(hex: 0xEC5898)]
+            stops = [Color(hex: 0xC82337), Color(hex: 0xC62755), Color(hex: 0xB52B75)]
         case .amber:
-            stops = [Color(hex: 0xC88800), Color(hex: 0xDD9422), Color(hex: 0xDF759F)]
+            stops = [Color(hex: 0xF2B400), Color(hex: 0xFFBE66), Color(hex: 0xFFA8DC)]
         }
         return LinearGradient(
             colors: stops,
@@ -202,11 +203,20 @@ enum AccentTheme: String, CaseIterable, Identifiable {
         )
     }
 
+    /// High-contrast label ink on top of `buttonGradient`. Pure white for cool
+    /// and coral ramps; deep obsidian ink for bright luminous Gold (>10:1).
+    var buttonForeground: Color {
+        switch self {
+        case .amber: return Color(hex: 0x121217)
+        default: return .white
+        }
+    }
+
     /// Feathered outer bloom color for focus rings and thinking states.
     var accentGlow: Color { accentHi }
 
-    /// High-contrast foreground text on top of a filled primary button.
-    var onAccent: Color { .white }
+    /// High-contrast foreground glyph ink on top of a filled accent surface.
+    var onAccent: Color { buttonForeground }
 
     /// Atmospheric pair used by `LumenWash`. Light mode uses luminous pastel
     /// washes; dark mode uses restrained deep-luminous glows.
@@ -385,7 +395,7 @@ private struct PrimaryButtonBody: View {
                     lineWidth: 1
                 )
             )
-            .foregroundStyle(fg ?? Brand.onAccent)
+            .foregroundStyle(fg ?? (useGradient ? AppTheme.current.buttonForeground : Brand.onAccent))
             .opacity(!isEnabled ? 0.42 : configuration.isPressed ? 0.86 : 1)
             .shadow(
                 color: isEnabled
