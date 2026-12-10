@@ -66,10 +66,10 @@ final class LocalRemoveTests: XCTestCase {
 
     func testRemovesSlugifiedMatch() throws {
         // Folder name "agp-9-upgrade" should match canonical slug "agp_9_upgrade".
-        try seedSkill(dot: ".cursor", folder: "agp-9-upgrade")
+        try seedSkill(dot: ".agents", folder: "agp-9-upgrade")
         let deleted = LocalRemove.removeFromDotFolders(slug: "agp_9_upgrade", home: home, cwd: home)
         XCTAssertEqual(deleted.count, 1)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: "\(home!)/.cursor/skills/agp-9-upgrade"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: "\(home!)/.agents/skills/agp-9-upgrade"))
     }
 
     func testRemovesSeparatorFreeAndCaseVariant() throws {
@@ -79,17 +79,17 @@ final class LocalRemoveTests: XCTestCase {
         // A separator-free name stays distinct from its hyphen/underscore
         // siblings on case-insensitive filesystems too.
         try seedSkill(dot: ".claude", folder: "SimplifySwarm")
-        try seedSkill(dot: ".cursor", folder: "simplify-swarm")
+        try seedSkill(dot: ".agents", folder: "simplify-swarm")
         // Mixed-case slug exercises the query-side case fold as well.
         let deleted = LocalRemove.removeFromDotFolders(slug: "Simplify_Swarm", home: home, cwd: home)
         XCTAssertEqual(deleted.count, 2)
         XCTAssertFalse(FileManager.default.fileExists(atPath: "\(home!)/.claude/skills/SimplifySwarm"))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: "\(home!)/.cursor/skills/simplify-swarm"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: "\(home!)/.agents/skills/simplify-swarm"))
     }
 
     func testSweepsMultipleAgents() throws {
         try seedSkill(dot: ".claude", folder: "demo")
-        try seedSkill(dot: ".factory", folder: "demo")
+        try seedSkill(dot: ".agents", folder: "demo")
         let deleted = LocalRemove.removeFromDotFolders(slug: "demo", home: home, cwd: home)
         XCTAssertEqual(deleted.count, 2)
         // Sorted output.

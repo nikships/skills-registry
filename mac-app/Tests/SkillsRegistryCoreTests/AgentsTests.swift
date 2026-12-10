@@ -2,40 +2,49 @@ import XCTest
 @testable import SkillsRegistryCore
 
 final class AgentsTests: XCTestCase {
-    private var targets: [AgentTarget]!
+    func testAllTargetsAreUniversalAndClaudeOnly() {
+        XCTAssertEqual(Agents.all().map(\.dotDir), [".agents", ".claude"])
+        XCTAssertEqual(Agents.dotDirs(), [".agents", ".claude"])
+    }
 
-    override func setUp() {
-        targets = [
-            AgentTarget(dotDir: ".agents", display: "Universal (.agents/skills)", universal: true, underHome: false),
-            AgentTarget(dotDir: ".claude", display: "Claude Code"),
-            AgentTarget(dotDir: ".claude-code", display: "Claude Code (legacy)"),
-            AgentTarget(dotDir: ".cursor", display: "Cursor"),
-        ]
+    func testStaticConvenienceConstants() {
+        XCTAssertEqual(Agents.universal.dotDir, ".agents")
+        XCTAssertEqual(Agents.universal.display, "Universal")
+        XCTAssertTrue(Agents.universal.universal)
+        XCTAssertFalse(Agents.universal.underHome)
+
+        XCTAssertEqual(Agents.claude.dotDir, ".claude")
+        XCTAssertEqual(Agents.claude.display, "Claude Code")
+        XCTAssertFalse(Agents.claude.universal)
+        XCTAssertTrue(Agents.claude.underHome)
     }
 
     func testBlankQueryMatchesEverything() {
-        XCTAssertEqual(Agents.matching(targets, query: "").count, 4)
-        XCTAssertEqual(Agents.matching(targets, query: "   ").count, 4)
+        let targets = Agents.all()
+        XCTAssertEqual(Agents.matching(targets, query: "").count, 2)
+        XCTAssertEqual(Agents.matching(targets, query: "   ").count, 2)
     }
 
     func testMatchesDisplayNameCaseInsensitively() {
-        let got = Agents.matching(targets, query: "claude")
-        XCTAssertEqual(got.map(\.dotDir), [".claude", ".claude-code"])
+        let targets = Agents.all()
+        XCTAssertEqual(Agents.matching(targets, query: "claude").map(\.dotDir), [".claude"])
+        XCTAssertEqual(Agents.matching(targets, query: "UNIVERSAL").map(\.dotDir), [".agents"])
     }
 
     func testMatchesDotDir() {
-        let got = Agents.matching(targets, query: ".cursor")
-        XCTAssertEqual(got.map(\.dotDir), [".cursor"])
-        // Leading-dot-optional: "cursor" also hits the display name.
-        XCTAssertEqual(Agents.matching(targets, query: "cursor").map(\.dotDir), [".cursor"])
+        let targets = Agents.all()
+        XCTAssertEqual(Agents.matching(targets, query: ".agents").map(\.dotDir), [".agents"])
+        XCTAssertEqual(Agents.matching(targets, query: ".claude").map(\.dotDir), [".claude"])
     }
 
     func testNoMatchYieldsEmpty() {
+        let targets = Agents.all()
+        XCTAssertTrue(Agents.matching(targets, query: "cursor").isEmpty)
         XCTAssertTrue(Agents.matching(targets, query: "zencoder").isEmpty)
     }
 
     func testSurroundingWhitespaceIsIgnored() {
-        let got = Agents.matching(targets, query: "  cursor ")
-        XCTAssertEqual(got.map(\.dotDir), [".cursor"])
+        let targets = Agents.all()
+        XCTAssertEqual(Agents.matching(targets, query: "  claude ").map(\.dotDir), [".claude"])
     }
 }

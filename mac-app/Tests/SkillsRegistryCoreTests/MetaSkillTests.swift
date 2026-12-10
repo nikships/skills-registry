@@ -19,34 +19,80 @@ final class MetaSkillTests: XCTestCase {
             withIntermediateDirectories: true)
     }
 
-    func testDetectsOnlyExistingHomeAgents() throws {
-        try mkAgentDir(".claude")
-        try mkAgentDir(".cursor")
-        let detected = MetaSkill.detectedTargets(home: home).map(\.dotDir)
-        XCTAssertTrue(detected.contains(".claude"))
-        XCTAssertTrue(detected.contains(".cursor"))
-        XCTAssertFalse(detected.contains(".factory"))   // not created
-        XCTAssertFalse(detected.contains(".agents"))     // folder doesn't exist here
+    func testFreshEmptyHomeReturnsOnlyUniversal() {
+        let detected = MetaSkill.detectedTargets(home: home)
+        XCTAssertEqual(detected.map(\.dotDir), [".agents"])
+        XCTAssertFalse(detected.contains(Agents.claude))
     }
 
-    func testDetectsUniversalAgentsOnlyHome() throws {
-        // A home with only `~/.agents` must still detect one target — the
-        // installers write `~/.agents/skills`, so the gateway status,
-        // install, and refresh must cover it too.
-        try mkAgentDir(".agents")
+    func testHomeWithClaudeReturnsUniversalAndClaude() throws {
+        try mkAgentDir(".claude")
+        let detected = MetaSkill.detectedTargets(home: home)
+        XCTAssertEqual(detected.map(\.dotDir), [".agents", ".claude"])
+    }
+
+    func testIgnoresUnsupportedAgentFolders() throws {
+        try mkAgentDir(".cursor")
+        try mkAgentDir(".factory")
+        let detected = MetaSkill.detectedTargets(home: home)
+        XCTAssertEqual(detected.map(\.dotDir), [".agents"])
+        XCTAssertFalse(detected.map(\.dotDir).contains(".cursor"))
+        XCTAssertFalse(detected.map(\.dotDir).contains(".factory"))
+        XCTAssertFalse(detected.map(\.dotDir).contains(".claude"))
+    }
+
+    func testInstallTargetsOnlyWritesSpecifiedTargets() throws {
+        try mkAgentDir(".claude")
         let repo = "nikships/my-skills"
 
-        let detected = MetaSkill.detectedTargets(home: home).map(\.dotDir)
-        XCTAssertEqual(detected, [".agents"])
+        let written = try MetaSkill.install(
+            targets: [Agents.universal],
+            home: home,
+            registryRepo: repo)
+        XCTAssertEqual(written, 1)
+
+        let universalPath = MetaSkill.skillPath(for: Agents.universal, home: home)
+        let claudePath = MetaSkill.skillPath(for: Agents.claude, home: home)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: universalPath))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: claudePath))
+        XCTAssertEqual(
+            try String(contentsOfFile: universalPath, encoding: .utf8),
+            SkillMdTemplate.skillMd(registryRepo: repo))
+
+        let status = MetaSkill.status(home: home, registryRepo: repo)
+        XCTAssertEqual(status.detectedCount, 2)
+        XCTAssertEqual(status.installedCount, 1)
+        XCTAssertTrue(status.isInstalledAnywhere)
+        XCTAssertTrue(status.anyMissing)
+    }
+
+    func testInstallTargetsForceRewritesCurrent() throws {
+        let repo = "nikships/my-skills"
+        XCTAssertEqual(
+            try MetaSkill.install(targets: [Agents.universal], home: home, registryRepo: repo),
+            1)
+        XCTAssertEqual(
+            try MetaSkill.install(targets: [Agents.universal], home: home, registryRepo: repo),
+            0)
+        XCTAssertEqual(
+            try MetaSkill.install(targets: [Agents.universal], home: home, registryRepo: repo, force: true),
+            1)
+    }
+
+    func testUniversalInstallInFreshHome() throws {
+        let repo = "nikships/my-skills"
 
         var status = MetaSkill.status(home: home, registryRepo: repo)
         XCTAssertEqual(status.detectedCount, 1)
+        XCTAssertEqual(status.installedCount, 0)
+        XCTAssertFalse(status.isInstalledAnywhere)
         XCTAssertTrue(status.anyMissing)
+        XCTAssertTrue(status.needsAction)
 
         let written = try MetaSkill.install(home: home, registryRepo: repo)
         XCTAssertEqual(written, 1)
 
-        let path = MetaSkill.skillPath(for: MetaSkill.detectedTargets(home: home)[0], home: home)
+        let path = MetaSkill.skillPath(for: Agents.universal, home: home)
         XCTAssertTrue(path.hasSuffix("/.agents/skills/skills-registry/SKILL.md"))
         let body = try String(contentsOfFile: path, encoding: .utf8)
         XCTAssertEqual(body, SkillMdTemplate.skillMd(registryRepo: repo))
@@ -54,36 +100,38 @@ final class MetaSkillTests: XCTestCase {
         status = MetaSkill.status(home: home, registryRepo: repo)
         XCTAssertFalse(status.needsAction)
         XCTAssertEqual(status.installedCount, 1)
+        XCTAssertTrue(status.isInstalledAnywhere)
     }
 
-    func testMissingThenInstallThenCurrent() throws {
+    func testMissingThenInstallThenCurrentWithClaude() throws {
         try mkAgentDir(".claude")
         let repo = "nikships/my-skills"
 
         var status = MetaSkill.status(home: home, registryRepo: repo)
-        XCTAssertEqual(status.detectedCount, 1)
+        XCTAssertEqual(status.detectedCount, 2)
         XCTAssertTrue(status.anyMissing)
         XCTAssertTrue(status.needsAction)
         XCTAssertEqual(status.installedCount, 0)
+        XCTAssertFalse(status.isInstalledAnywhere)
 
         let written = try MetaSkill.install(home: home, registryRepo: repo)
-        XCTAssertEqual(written, 1)
+        XCTAssertEqual(written, 2)
 
-        // File landed at the expected path with the expected content.
-        let path = MetaSkill.skillPath(for: MetaSkill.detectedTargets(home: home)[0], home: home)
-        XCTAssertTrue(path.hasSuffix("/.claude/skills/skills-registry/SKILL.md"))
-        let body = try String(contentsOfFile: path, encoding: .utf8)
-        XCTAssertEqual(body, SkillMdTemplate.skillMd(registryRepo: repo))
+        for target in [Agents.universal, Agents.claude] {
+            let path = MetaSkill.skillPath(for: target, home: home)
+            let body = try String(contentsOfFile: path, encoding: .utf8)
+            XCTAssertEqual(body, SkillMdTemplate.skillMd(registryRepo: repo))
+        }
 
         status = MetaSkill.status(home: home, registryRepo: repo)
         XCTAssertFalse(status.needsAction)
-        XCTAssertEqual(status.installedCount, 1)
+        XCTAssertEqual(status.installedCount, 2)
+        XCTAssertTrue(status.isInstalledAnywhere)
     }
 
     func testOutdatedDetectionAndRefresh() throws {
-        try mkAgentDir(".claude")
         let repo = "nikships/my-skills"
-        let path = MetaSkill.skillPath(for: MetaSkill.detectedTargets(home: home)[0], home: home)
+        let path = MetaSkill.skillPath(for: Agents.universal, home: home)
         try FileManager.default.createDirectory(
             atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
         try "stale content".write(toFile: path, atomically: true, encoding: .utf8)
@@ -92,6 +140,7 @@ final class MetaSkillTests: XCTestCase {
         XCTAssertTrue(status.anyOutdated)
         XCTAssertFalse(status.anyMissing)
         XCTAssertEqual(status.installedCount, 1)
+        XCTAssertTrue(status.isInstalledAnywhere)
 
         let written = try MetaSkill.install(home: home, registryRepo: repo)
         XCTAssertEqual(written, 1)
@@ -109,11 +158,16 @@ final class MetaSkillTests: XCTestCase {
         XCTAssertEqual(written, 0)
     }
 
-    func testDemoStatusIsInstalledFixture() {
+    func testDemoStatusFixture() {
         let status = MetaSkill.demoStatus()
-        XCTAssertFalse(status.targets.isEmpty)
-        XCTAssertFalse(status.needsAction)
-        XCTAssertTrue(status.targets.allSatisfy { $0.state == .current })
-        XCTAssertEqual(status.installedCount, status.detectedCount)
+        XCTAssertEqual(status.detectedCount, 2)
+        XCTAssertEqual(status.installedCount, 1)
+        XCTAssertTrue(status.isInstalledAnywhere)
+        XCTAssertEqual(status.targets[0].target, Agents.universal)
+        XCTAssertEqual(status.targets[0].state, .current)
+        XCTAssertEqual(status.targets[0].path, "~/.agents/skills/skills-registry/SKILL.md")
+        XCTAssertEqual(status.targets[1].target, Agents.claude)
+        XCTAssertEqual(status.targets[1].state, .missing)
+        XCTAssertEqual(status.targets[1].path, "~/.claude/skills/skills-registry/SKILL.md")
     }
 }

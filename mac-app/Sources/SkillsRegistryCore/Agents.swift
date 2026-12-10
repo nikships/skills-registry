@@ -1,6 +1,6 @@
 import Foundation
 
-/// One known AI-tool dot-folder. Port of `cli/internal/agents/agents.go`.
+/// One supported AI-tool dot-folder in the macOS app (`.agents` or `.claude`).
 public struct AgentTarget: Hashable, Sendable {
     public var dotDir: String   // e.g. ".claude"
     public var display: String  // e.g. "Claude Code"
@@ -43,62 +43,11 @@ public enum Agents {
         }
     }
 
+    public static let universal = known[0]
+    public static let claude = known[1]
+
     static let known: [AgentTarget] = [
-        AgentTarget(dotDir: ".agents", display: "Universal (.agents/skills)", universal: true, underHome: false),
-        AgentTarget(dotDir: ".claude", display: "Claude Code"),
-        AgentTarget(dotDir: ".claude-code", display: "Claude Code (legacy)"),
-        AgentTarget(dotDir: ".factory", display: "Factory"),
-        AgentTarget(dotDir: ".codex", display: "Codex CLI"),
-        AgentTarget(dotDir: ".cursor", display: "Cursor"),
-        AgentTarget(dotDir: ".junie", display: "Junie"),
-        AgentTarget(dotDir: ".aider", display: "Aider"),
-        AgentTarget(dotDir: ".continue", display: "Continue"),
-        AgentTarget(dotDir: ".windsurf", display: "Windsurf"),
-        AgentTarget(dotDir: ".codeium", display: "Codeium"),
-        AgentTarget(dotDir: ".zed", display: "Zed"),
-        AgentTarget(dotDir: ".anthropic", display: "Anthropic"),
-        AgentTarget(dotDir: ".openai", display: "OpenAI"),
-        AgentTarget(dotDir: ".cline", display: "Cline"),
-        AgentTarget(dotDir: ".roo", display: "Roo"),
-        AgentTarget(dotDir: ".roocode", display: "Roo Code"),
-        AgentTarget(dotDir: ".gemini", display: "Gemini"),
-        AgentTarget(dotDir: ".antigravity", display: "Antigravity"),
-        AgentTarget(dotDir: ".aider-desk", display: "Aider Desk"),
-        AgentTarget(dotDir: ".augment", display: "Augment"),
-        AgentTarget(dotDir: ".bob", display: "Bob"),
-        AgentTarget(dotDir: ".codeartsdoer", display: "CodeArts Doer"),
-        AgentTarget(dotDir: ".codebuddy", display: "CodeBuddy"),
-        AgentTarget(dotDir: ".codemaker", display: "CodeMaker"),
-        AgentTarget(dotDir: ".codestudio", display: "Code Studio"),
-        AgentTarget(dotDir: ".commandcode", display: "Command Code"),
-        AgentTarget(dotDir: ".copilot", display: "GitHub Copilot"),
-        AgentTarget(dotDir: ".cortex", display: "Cortex"),
-        AgentTarget(dotDir: ".crush", display: "Crush"),
-        AgentTarget(dotDir: ".deepagents", display: "DeepAgents"),
-        AgentTarget(dotDir: ".devin", display: "Devin"),
-        AgentTarget(dotDir: ".firebender", display: "Firebender"),
-        AgentTarget(dotDir: ".forge", display: "Forge"),
-        AgentTarget(dotDir: ".goose", display: "Goose"),
-        AgentTarget(dotDir: ".iflow", display: "iFlow"),
-        AgentTarget(dotDir: ".kilocode", display: "Kilo Code"),
-        AgentTarget(dotDir: ".kiro", display: "Kiro"),
-        AgentTarget(dotDir: ".kode", display: "Kode"),
-        AgentTarget(dotDir: ".mcpjam", display: "MCPJam"),
-        AgentTarget(dotDir: ".mux", display: "Mux"),
-        AgentTarget(dotDir: ".opencode", display: "OpenCode"),
-        AgentTarget(dotDir: ".openhands", display: "OpenHands"),
-        AgentTarget(dotDir: ".pi", display: "Pi"),
-        AgentTarget(dotDir: ".qoder", display: "Qoder"),
-        AgentTarget(dotDir: ".qwen", display: "Qwen Code"),
-        AgentTarget(dotDir: ".rovodev", display: "Rovo Dev"),
-        AgentTarget(dotDir: ".tabnine", display: "Tabnine"),
-        AgentTarget(dotDir: ".trae", display: "Trae"),
-        AgentTarget(dotDir: ".trae-cn", display: "Trae CN"),
-        AgentTarget(dotDir: ".vibe", display: "Vibe"),
-        AgentTarget(dotDir: ".zencoder", display: "Zencoder"),
-        AgentTarget(dotDir: ".neovate", display: "Neovate"),
-        AgentTarget(dotDir: ".pochi", display: "Pochi"),
-        AgentTarget(dotDir: ".adal", display: "Adal"),
-        AgentTarget(dotDir: ".snowflake", display: "Snowflake"),
+        AgentTarget(dotDir: ".agents", display: "Universal", universal: true, underHome: false),
+        AgentTarget(dotDir: ".claude", display: "Claude Code", universal: false, underHome: true),
     ]
 }
