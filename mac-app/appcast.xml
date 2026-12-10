@@ -6,6 +6,17 @@
     <description>Most recent updates to the Skills Registry macOS app</description>
     <language>en</language>
     <item>
+      <title>Version 0.1.22</title>
+      <sparkle:version>394</sparkle:version>
+      <sparkle:shortVersionString>0.1.22</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 10 Dec 2026 03:14:35 +0000</pubDate>
+      <enclosure url="https://github.com/nikships/skills-registry/releases/download/macapp-v0.1.22/SkillsRegistry-macos-arm64.zip"
+                 type="application/octet-stream"
+                 sparkle:edSignature="xW9bF7SuLBWLfrjnE6kgYvQaQlj9ZAfD4bXnimchCIk7FWHNDa9Bp1Z1Z8WFDhpuWfiRZ5L/JE+O9SLX30O7Dg=="
+                 length="4297438"/>
+    </item>
+    <item>
       <title>Version 0.1.21</title>
       <sparkle:version>392</sparkle:version>
       <sparkle:shortVersionString>0.1.21</sparkle:shortVersionString>
