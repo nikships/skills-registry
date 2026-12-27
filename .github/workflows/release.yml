@@ -295,13 +295,16 @@ jobs:
   publish-npm:
     name: Publish npm wrapper
     # Runs after the release exists so the per-platform tarballs the wrapper
-    # downloads (on postinstall / first run) are already attached. No-op when
-    # the NPM_TOKEN secret is absent, so forks and token-less repos stay green.
+    # downloads (on postinstall / first run) are already attached. Skipped in
+    # forks, which npm does not trust to publish this package.
+    if: github.repository == 'nikships/skills-registry'
     needs: [tag, release]
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # npm provenance
+      # npm trusted publishing: npmjs.com trusts this repo and this workflow
+      # filename, so renaming the file breaks publishing.
+      id-token: write
     steps:
       - uses: actions/checkout@v5
         with:
@@ -312,15 +315,10 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - name: Publish skills-registry@${{ needs.tag.outputs.version }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           PKG_VERSION: ${{ needs.tag.outputs.version }}
         working-directory: npm
         run: |
           set -euo pipefail
-          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "NPM_TOKEN not set — skipping npm publish."
-            exit 0
-          fi
           # Stamp the release version into package.json (kept at 0.0.0 in git).
           npm version "$PKG_VERSION" --no-git-tag-version --allow-same-version
-          npm publish --provenance --access public
+          npm publish --access public
