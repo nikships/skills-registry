@@ -218,4 +218,4 @@ The app manages the same registry and configuration as the CLI. It supports GitH
 
 ## Verification
 
-CLI changes should pass `go vet`, `gofmt`, `staticcheck`, `deadcode`, `gocyclo`, build, and tests. macOS changes use Swift build and test jobs. Release automation builds CLI archives, signs and notarizes Darwin binaries, creates a GitHub release, and then publishes the thin npm wrapper when credentials are available.
+CLI changes should pass `go vet`, `gofmt`, `staticcheck`, `deadcode`, `gocyclo`, build, and tests. macOS changes use Swift build and test jobs. Release automation builds CLI archives, signs and notarizes Darwin binaries, creates a GitHub release, and then publishes the thin npm wrapper through npm trusted publishing (no npm token).
